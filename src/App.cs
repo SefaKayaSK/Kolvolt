@@ -18,7 +18,7 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Kolvolt")]
 [assembly: AssemblyDescription("PS4 kollarının şarjını gösterir ve oyunlara Xbox kolu olarak tanıtır")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 namespace Kolvolt
 {

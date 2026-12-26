@@ -1,0 +1,73 @@
+name: Derle
+
+# Her değişiklikte derler ve test eder. v ile başlayan bir etiket gelince
+# exe'yi kaynağını kanıtlayan imzalı kayıtla birlikte sürüm olarak yayınlar.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  derle:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Derle
+        run: .\derle.cmd
+      - name: Test et (sürücü gerektirmeyenler)
+        run: |
+          .\test\derle-test.cmd
+          .\test\Test.exe protokol
+      - name: Parmak izi
+        run: |
+          $h = (Get-FileHash Kolvolt.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  Kolvolt.exe" | Tee-Object SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kolvolt
+          path: |
+            Kolvolt.exe
+            SHA256SUMS.txt
+          if-no-files-found: error
+
+  yayinla:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: derle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kolvolt
+      - name: Parmak izini kontrol et
+        run: sha256sum -c SHA256SUMS.txt
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: Kolvolt.exe
+      - name: Sürümü yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Bu \`Kolvolt.exe\` dosyasını [GitHub bu koddan derledi]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+            echo
+            echo "**Kurulum:** Önce [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases) sürücüsünü kur, sonra \`Kolvolt.exe\` dosyasını indirip çalıştır. Windows uyarı gösterirse [nedenini ve dosyayı nasıl kontrol edeceğini oku]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#windows-uyarısı)."
+            echo
+            echo "**SHA-256:** \`$(cut -d' ' -f1 SHA256SUMS.txt)\`"
+          } > notlar.md
+          export GH_REPO="$GITHUB_REPOSITORY"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Kolvolt.exe SHA256SUMS.txt --clobber
+            gh release edit "$GITHUB_REF_NAME" --notes-file notlar.md
+            exit 0
+          fi
+          gh release create "$GITHUB_REF_NAME" Kolvolt.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Kolvolt ${GITHUB_REF_NAME#v}" --notes-file notlar.md

@@ -28,7 +28,7 @@ namespace Kolvolt
         {
             if (args.Contains("canli")) return Live();
             Protocol();
-            Driver();
+            if (!args.Contains("protokol")) Driver();
             Console.WriteLine(failed == 0 ? "TUMU GECTI" : failed + " TEST KALDI");
             return failed;
         }

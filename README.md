@@ -31,7 +31,30 @@ ViGEmBus kurulu değilse Kolvolt bunu söyler ve indirme sayfasını açan bir d
 3. Kolu Bluetooth ya da USB ile bağla.
 4. Oyunu Kolvolt açıldıktan sonra başlat ve oynarken Kolvolt'u açık bırak.
 
-Exe imzalı olmadığı için Windows ilk açılışta SmartScreen uyarısı gösterebilir. İstersen kodu inceleyip kendin derleyebilirsin.
+Windows ilk açılışta uyarı gösterirse aşağıdaki [Windows uyarısı](#windows-uyarısı) bölümüne bak.
+
+### Windows uyarısı
+
+İlk açılışta "Windows kişisel bilgisayarınızı korudu" penceresi çıkabilir. Bu, virüs bulunduğu anlamına gelmez. Exe'nin henüz ücretli bir imzası yok ve az kişi indirdiği için Windows onu tanımıyor.
+
+Dosyayı çalıştırmadan önce kendin kontrol edebilirsin:
+
+- **Yalnızca bu sayfanın Releases bölümünden indir.** Başka sitelerdeki kopyalara güvenme.
+- **Parmak izini karşılaştır.** PowerShell'de aşağıdaki komutun sonucu, sürüm notundaki SHA-256 ile aynı olmalı:
+
+  ```powershell
+  Get-FileHash .\Kolvolt.exe
+  ```
+
+- **Nereden geldiğini doğrula.** 1.0.1 ve sonrasını GitHub bu koddan derler ve imzalı bir kayıt bırakır. [GitHub CLI](https://cli.github.com) ile bakabilirsin:
+
+  ```powershell
+  gh attestation verify .\Kolvolt.exe --repo SefaKayaSK/Kolvolt
+  ```
+
+- **Ya da kendin derle.** Tek komut yeter, [Derleme](#derleme) bölümüne bak.
+
+Kontrol ettikten sonra açmak istersen **Ek bilgi** > **Yine de çalıştır**'ı seç. SmartScreen'i kapatmana gerek yok.
 
 ### Çevrim içi oyunlarda dikkat
 
@@ -67,6 +90,8 @@ Testler için ViGEmBus kurulu olmalı:
 test\derle-test.cmd
 test\Test.exe
 ```
+
+Sürücü yoksa `test\Test.exe protokol` yalnızca sürücü istemeyen testleri çalıştırır.
 
 `test\Zincir.exe`, Kolvolt açıkken sahte PS4 kolları takıp bütün yolu dener. `test\Zorla.exe` ise Kolvolt kapalıyken çalıştırılır.
 
