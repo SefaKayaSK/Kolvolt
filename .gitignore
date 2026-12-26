@@ -1,0 +1,6 @@
+# Derleme çıktıları (hazır exe Releases bölümünde yayınlanır)
+*.exe
+*.pdb
+
+# Kişisel: kolların Bluetooth adresleri ve seçilen renkler
+*.ayar
