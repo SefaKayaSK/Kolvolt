@@ -81,6 +81,7 @@ namespace Kolvolt
             { "T.Hide", new[] { "Çift basışı önle (deneysel)", "Prevent double presses (experimental)" } },
             { "T.HideHelp", new[] { "PS4 kolunu oyunlardan gizler, yalnızca Xbox kolu görünür. Açtıktan sonra oyunu yeniden başlat.", "Hides the PS4 controller from games, so they only see the Xbox one. Restart the game after turning this on." } },
             { "T.HideGet", new[] { "HidHide'ı indir", "Download HidHide" } },
+            { "T.UpdateTip", new[] { "Yeni sürümü indirip kurar. Kolvolt kısa süre kapanır ve kendiliğinden yeniden açılır", "Downloads and installs the new version. Kolvolt closes for a moment and opens again by itself" } },
             { "T.HideGetTip", new[] { "HidHide'ın resmi GitHub sayfasını açar", "Opens the official HidHide page on GitHub" } }
         };
     }

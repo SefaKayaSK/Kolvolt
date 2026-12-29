@@ -32,6 +32,7 @@ namespace Kolvolt
 
         readonly Window window;
         readonly IList<PadView> views;
+        readonly Updater updater;
         readonly DispatcherTimer frames;
         readonly Stopwatch clock = Stopwatch.StartNew();
         double lastFrame;
@@ -51,9 +52,9 @@ namespace Kolvolt
 
         T Get<T>(string name) where T : class { return (T)window.FindName(name); }
 
-        public MainView(Window window, IList<PadView> views)
+        public MainView(Window window, IList<PadView> views, Updater updater)
         {
-            this.window = window; this.views = views;
+            this.window = window; this.views = views; this.updater = updater;
             games = Get<ComboBox>("Games"); idle = Get<ComboBox>("Idle");
             touch = Get<ComboBox>("Touch"); hide = Get<ToggleButton>("Hide");
             speed = Get<Slider>("Speed"); deadLeft = Get<Slider>("DeadLeft"); deadRight = Get<Slider>("DeadRight");
@@ -90,6 +91,12 @@ namespace Kolvolt
             RoutedEventHandler hideSet = delegate { if (!filling) Settings.Hide = hide.IsChecked == true; };
             hide.Checked += hideSet; hide.Unchecked += hideSet;
             Get<Button>("HideGet").Click += delegate { Program.OpenPage(window, Program.HidePage); };
+
+            Get<Button>("UpdateNow").Click += delegate
+            {
+                if (updater.Step == UpdateStep.Locked) Program.OpenPage(window, Updater.Page + "/latest");
+                else updater.LoadInBackground();
+            };
 
             frames = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(16) };
             frames.Tick += delegate { Frame(); };
@@ -129,12 +136,33 @@ namespace Kolvolt
             if (want != wide) Resize(want);
         }
 
+        /// <summary>Says that there is a new version, and how far it has come.</summary>
+        public void ShowUpdate()
+        {
+            var step = updater.Step;
+            Get<UIElement>("UpdateBox").Visibility = step == UpdateStep.None ? Visibility.Collapsed : Visibility.Visible;
+            if (step == UpdateStep.None) return;
+            bool busy = step == UpdateStep.Loading || step == UpdateStep.Ready;
+            Get<TextBlock>("UpdateText").Text =
+                step == UpdateStep.Found ? Lang.T("Kolvolt " + updater.NewVersion + " çıktı", "Kolvolt " + updater.NewVersion + " is out")
+                : step == UpdateStep.Loading ? Lang.T("İndiriliyor: ", "Downloading: ") + Lang.Percent(updater.Percent)
+                : step == UpdateStep.Ready ? Lang.T("Yeniden açılıyor", "Restarting")
+                : step == UpdateStep.Locked ? Lang.T("Kolvolt bu klasöre yazamıyor. Yeni sürümü sayfasından indir.", "Kolvolt cannot write to this folder. Download the new version from its page.")
+                : Lang.T("Güncellenemedi, bir şey değişmedi. İnternetini kontrol edip tekrar dene.", "Could not update, nothing was changed. Check your internet connection and try again.");
+            var button = Get<Button>("UpdateNow");
+            button.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
+            button.Content = step == UpdateStep.Found ? Lang.T("Güncelle", "Update") : step == UpdateStep.Locked ? Lang.T("Sayfayı aç", "Open page") : Lang.T("Tekrar dene", "Try again");
+        }
+
         void Resize(bool toWide)
         {
             wide = toWide;
             var row = Get<StackPanel>("LangRow");
             ((Panel)row.Parent).Children.Remove(row);
             Get<Panel>(toWide ? "SideFoot" : "SmallFoot").Children.Add(row);
+            var update = Get<Border>("UpdateBox");
+            ((Panel)update.Parent).Children.Remove(update);
+            Get<Panel>(toWide ? "SideFoot" : "SmallUpdate").Children.Insert(0, update);
             Get<UIElement>("Side").Visibility = toWide ? Visibility.Visible : Visibility.Collapsed;
             Get<UIElement>("SmallFoot").Visibility = toWide ? Visibility.Collapsed : Visibility.Visible;
 

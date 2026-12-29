@@ -30,6 +30,7 @@ namespace Kolvolt
             Protocol();
             Languages();
             Yeni.Run((name, ok, detail) => Check(name, ok, detail));
+            Guncelle.Run((name, ok, detail) => Check(name, ok, detail));
             if (!args.Contains("protokol")) Driver();
             Console.WriteLine(failed == 0 ? "TUMU GECTI" : failed + " TEST KALDI");
             return failed;

@@ -1,11 +1,11 @@
-**Düzeltmeler**
+**Yenilikler**
 
-- Güvenlik: Kolvolt artık Windows dosyalarını yalnızca Windows'un kendi klasöründen yükler. Önceden, yanına aynı adla konmuş sahte bir DLL dosyasını da çalıştırabilirdi.
-- Ayar dosyasındaki bozuk bir satır artık Kolvolt'un açılmasını engellemiyor.
-- İngilizcede dört kol bağlıyken Kolvolt'u kapatabilen hata giderildi.
+- **Güncelle butonu:** Yeni sürüm çıkınca Kolvolt haber verir. Butona basınca yeni sürümü indirir, yayınlanan dosyayla aynı olduğunu kontrol eder, kurar ve yeniden açılır. Ayarların korunur.
 
-**Fixes**
+Kolvolt bunun için açılınca ve günde bir kez GitHub'a bakar. Seninle ya da kollarınla ilgili bir şey göndermez.
 
-- Security: Kolvolt now loads Windows files only from the Windows folder. Before, it could also run a fake DLL file with the same name placed next to it.
-- A broken line in the settings file no longer keeps Kolvolt from starting.
-- Fixed an error that could close Kolvolt with four controllers connected in English.
+**What's new**
+
+- **Update button:** Kolvolt tells you when a new version is out. Press the button and it downloads the new version, checks that it matches the published file, installs it and opens again. Your settings are kept.
+
+For this, Kolvolt checks GitHub when it starts and once a day. It sends nothing about you or your controllers.

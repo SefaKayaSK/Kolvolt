@@ -101,6 +101,14 @@
             </StackPanel>
           </Border>
           <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="2,0,2,10" Text="{DynamicResource T.Footer}"/>
+          <StackPanel x:Name="SmallUpdate">
+            <Border x:Name="UpdateBox" Background="{StaticResource Card}" CornerRadius="10" Padding="12,10" Margin="0,0,0,12" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock x:Name="UpdateText" FontSize="13" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                <Button x:Name="UpdateNow" Style="{StaticResource Quiet}" HorizontalAlignment="Left" Margin="0,8,0,0" ToolTip="{DynamicResource T.UpdateTip}"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
           <DockPanel x:Name="SmallFoot" Margin="0,2,0,10" LastChildFill="False">
             <Button x:Name="OpenSettings" DockPanel.Dock="Left" Style="{StaticResource Quiet}" Content="{DynamicResource T.Settings}"/>
             <StackPanel x:Name="LangRow" DockPanel.Dock="Right" Orientation="Horizontal">

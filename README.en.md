@@ -21,6 +21,7 @@ A small Windows app that shows your PS4 controller's battery and presents it to 
 - **Touchpad as a mouse:** Move the pointer, tap to click, scroll with two fingers. It switches itself off in full screen games.
 - **Settings per game:** A game's own mapping and settings apply while it is in front.
 - **Idle turn-off:** Turns off Bluetooth controllers that have not been touched for a while.
+- **Update button:** Tells you when a new version is out, then downloads and installs it when you press it.
 - **Up to 4 controllers at once**, over Bluetooth or USB.
 - **Turkish and English:** Starts in the language of Windows. You can switch at the bottom of the window.
 
@@ -108,7 +109,9 @@ Without the driver, `test\Test.exe protokol` runs only the tests that do not nee
 
 ## Privacy
 
-Kolvolt does not connect to the internet. It keeps your settings, the names of the games you added and each controller's Bluetooth address in `Kolvolt.ayar` next to the exe. Do not share that file.
+Kolvolt uses the internet only for new versions: it checks this GitHub page when it starts and once a day, and downloads the new version from here if you press **Update**. It sends nothing about you or your controllers; GitHub sees your IP address, as any website does.
+
+Kolvolt keeps your settings, the names of the games you added and each controller's Bluetooth address in `Kolvolt.ayar` next to the exe. Do not share that file.
 
 ## License
 

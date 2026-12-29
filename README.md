@@ -21,6 +21,7 @@ PS4 kolunun şarjını gösteren ve onu Windows oyunlarına Xbox kolu olarak tan
 - **Dokunmatik yüzeyle fare:** İmleci oynat, dokunarak tıkla, iki parmakla kaydır. Tam ekran oyunda kendiliğinden kapanır.
 - **Oyuna göre ayar:** Oyun öne gelince kendi tuş haritası ve ayarları devreye girer.
 - **Boşta kapanma:** Bir süre dokunulmayan Bluetooth kolunu kapatır.
+- **Güncelle butonu:** Yeni sürüm çıkınca haber verir, basınca indirip kurar.
 - **Aynı anda 4 kola kadar**, Bluetooth veya USB ile.
 - **Türkçe ve İngilizce:** Windows'un diliyle açılır, pencerenin altından değiştirilir.
 
@@ -112,7 +113,9 @@ Sürücü yoksa `test\Test.exe protokol` yalnızca sürücü istemeyen testleri 
 
 ## Gizlilik
 
-Kolvolt internete bağlanmaz. Ayarlarını, eklediğin oyunların adlarını ve kolların Bluetooth adreslerini exe'nin yanındaki `Kolvolt.ayar` dosyasında tutar. Bu dosyayı başkalarıyla paylaşma.
+Kolvolt internete yalnızca yeni sürüm için bağlanır: açılınca ve günde bir kez bu GitHub sayfasına bakar, sen **Güncelle**'ye basarsan yeni sürümü buradan indirir. Seninle ya da kollarınla ilgili bir şey göndermez; GitHub, her sitede olduğu gibi IP adresini görür.
+
+Ayarlarını, eklediğin oyunların adlarını ve kolların Bluetooth adreslerini exe'nin yanındaki `Kolvolt.ayar` dosyasında tutar. Bu dosyayı başkalarıyla paylaşma.
 
 ## Lisans
 

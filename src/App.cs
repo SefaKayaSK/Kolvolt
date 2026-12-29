@@ -18,7 +18,7 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Kolvolt")]
 [assembly: AssemblyDescription("Shows PS4 controller battery and presents it to games as an Xbox controller")]
-[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 namespace Kolvolt
 {
@@ -244,15 +244,19 @@ namespace Kolvolt
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
         static void Start()
         {
-            bool first;
+            bool first, renew = false;
+            var updater = new Updater();
             using (new Mutex(true, "Kolvolt.TekKopya", out first))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Kolvolt.Goster"))
             {
                 if (!first) { show.Set(); return; }
                 Lang.Load();
                 Profiles.Load();
-                using (var pads = new PadManager()) Run(pads, show);
+                using (updater)
+                using (var pads = new PadManager()) renew = Run(pads, show, updater);
             }
+            // Down here, because the new one gives up while it still finds this one.
+            if (renew) updater.StartNew();
         }
 
         static System.IO.Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
@@ -285,8 +289,10 @@ namespace Kolvolt
             catch (Win32Exception) { MessageBox.Show(owner, Lang.T("Tarayıcı açılamadı. Adres:\n", "Could not open the browser. Address:\n") + address, "Kolvolt"); }
         }
 
-        static void Run(PadManager pads, EventWaitHandle show)
+        /// <summary>True if the user has put a new version in place and it should be started.</summary>
+        static bool Run(PadManager pads, EventWaitHandle show, Updater updater)
         {
+            bool renew = false;
             var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
             using (var s = Resource("Theme.xaml")) app.Resources = (ResourceDictionary)XamlReader.Load(s);
             Window window = LoadWindow("MainWindow.xaml");
@@ -297,7 +303,7 @@ namespace Kolvolt
             driverNote.Visibility = Visibility.Collapsed;
             ((Button)window.FindName("DriverLink")).Click += delegate { OpenPage(window, DriverPage); };
             var gameNow = (TextBlock)window.FindName("GameNow");
-            var view = new MainView(window, views);
+            var view = new MainView(window, views, updater);
             var tray = new Forms.NotifyIcon { Text = "Kolvolt", Visible = true };
             using (var s = Resource("kolvolt.ico")) tray.Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize);
             Action open = delegate
@@ -359,12 +365,15 @@ namespace Kolvolt
                             v.Percent + Lang.T(" kaldı. Kabloyu takmanın zamanı geldi.", " left. Time to plug in the cable."), Forms.ToolTipIcon.Warning);
 
                 view.Arrange();
+                view.ShowUpdate();
+                if (updater.Step == UpdateStep.Ready && !renew) { renew = true; window.Close(); return; }
                 empty.Visibility = views.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
                 driverNote.Visibility = pads.DriverReady || Environment.TickCount - started < 3000 ? Visibility.Collapsed : Visibility.Visible;
                 string tip = Lang.Tray(views.Select(v => new KeyValuePair<int, string>(v.Pad.Slot + 1, v.Percent)).ToList());
                 if (tray.Text != tip) tray.Text = tip;
             };
             timer.Start();
+            updater.Begin();
 
             app.Run(window);
 
@@ -372,6 +381,7 @@ namespace Kolvolt
             wait.Unregister(null);
             tray.Visible = false;
             tray.Dispose();
+            return renew;
         }
     }
 }
