@@ -4,6 +4,8 @@
 
 PS4 kolunun şarjını gösteren ve onu Windows oyunlarına Xbox kolu olarak tanıtan küçük bir uygulama. Yan sanayi kollarla da çalışır.
 
+**[Siteyi aç, kolu tarayıcında dene](https://sefakayask.github.io/Kolvolt/)**
+
 ![Kolvolt penceresi](docs/ekran.png)
 
 ![Tuş haritası](docs/tuslar.png)

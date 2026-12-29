@@ -4,6 +4,8 @@
 
 A small Windows app that shows your PS4 controller's battery and presents it to games as an Xbox 360 controller. Works with third-party controllers too.
 
+**[Open the website and try the controller in your browser](https://sefakayask.github.io/Kolvolt/en/)**
+
 ![Kolvolt window](docs/screen-en.png)
 
 ![Button mapping](docs/buttons-en.png)
