@@ -4,6 +4,9 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.Win32.SafeHandles;
 
+// Windows files come from the Windows folder only, never from a file with the same name next to Kolvolt.exe.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace Kolvolt
 {
     static class Native
@@ -13,6 +16,16 @@ namespace Kolvolt
         public const uint OPEN_EXISTING = 3;
         public const uint FLAG_OVERLAPPED = 0x40000000;
         public const int ERROR_IO_PENDING = 997;
+
+        [DllImport("kernel32.dll")]
+        static extern bool SetDefaultDllDirectories(uint folders);
+
+        /// <summary>The same rule for what .NET loads by itself. Has to run before anything else.</summary>
+        public static bool TrustOnlySystemFiles()
+        {
+            const uint system32 = 0x800, addedByProgram = 0x400;
+            return SetDefaultDllDirectories(system32 | addedByProgram);
+        }
 
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         public static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr sec, uint disp, uint flags, IntPtr template);

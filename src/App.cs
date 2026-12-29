@@ -18,7 +18,7 @@ using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Kolvolt")]
 [assembly: AssemblyDescription("Shows PS4 controller battery and presents it to games as an Xbox controller")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
 
 namespace Kolvolt
 {
@@ -236,6 +236,14 @@ namespace Kolvolt
         [STAThread]
         static void Main()
         {
+            Native.TrustOnlySystemFiles();
+            Start();
+        }
+
+        // Separate, so that nothing of the window system is loaded before the line above has run.
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Start()
+        {
             bool first;
             using (new Mutex(true, "Kolvolt.TekKopya", out first))
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Kolvolt.Goster"))
@@ -353,7 +361,7 @@ namespace Kolvolt
                 view.Arrange();
                 empty.Visibility = views.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
                 driverNote.Visibility = pads.DriverReady || Environment.TickCount - started < 3000 ? Visibility.Collapsed : Visibility.Visible;
-                string tip = views.Count == 0 ? Lang.T("Kolvolt: bağlı kol yok", "Kolvolt: no controller connected") : string.Join(", ", views.Select(v => v.Name + " " + v.Percent));
+                string tip = Lang.Tray(views.Select(v => new KeyValuePair<int, string>(v.Pad.Slot + 1, v.Percent)).ToList());
                 if (tray.Text != tip) tray.Text = tip;
             };
             timer.Start();

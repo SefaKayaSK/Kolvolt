@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 
 namespace Kolvolt
 {
@@ -23,6 +24,16 @@ namespace Kolvolt
         public static string T(string tr, string en) { return English ? en : tr; }
 
         public static string Percent(int p) { return English ? p + "%" : "%" + p; }
+
+        /// <summary>The text of the tray icon. Windows takes at most 63 letters, so four pads get the short form.</summary>
+        public static string Tray(ICollection<KeyValuePair<int, string>> pads)
+        {
+            const int longest = 63;
+            if (pads.Count == 0) return T("Kolvolt: bağlı kol yok", "Kolvolt: no controller connected");
+            string text = string.Join(", ", pads.Select(p => T("Kol ", "Controller ") + p.Key + " " + p.Value));
+            if (text.Length > longest) text = "Kolvolt: " + string.Join(", ", pads.Select(p => p.Key + ": " + p.Value));
+            return text.Length > longest ? text.Substring(0, longest) : text;
+        }
 
         /// <summary>Texts of the windows by resource key: Turkish, English.</summary>
         public static readonly Dictionary<string, string[]> Window = new Dictionary<string, string[]>

@@ -84,10 +84,13 @@ namespace Kolvolt
                 else if (kv[0] == "sag" && number) p.RightDeadZone = Limit(n, 0, MaxDeadZone);
                 else if (kv[0] == "fare") p.Touch = kv[1] == "1" ? TouchMode.Always : kv[1] == "2" ? TouchMode.Desktop : TouchMode.Off;
                 else if (kv[0] == "hiz" && number) p.TouchSpeed = Limit(n, 25, 300);
-                else if (!number && Enum.TryParse(kv[0], out from) && Enum.TryParse(kv[1], out to)) p.Map[(int)from] = to;
+                else if (!number && Known(kv[0], out from) && Known(kv[1], out to)) p.Map[(int)from] = to;
             }
             return p;
         }
+
+        /// <summary>Only a name from the list. Enum.TryParse alone also takes numbers and mixtures that mean nothing here.</summary>
+        static bool Known<T>(string name, out T value) where T : struct { return Enum.TryParse(name, out value) && Enum.IsDefined(typeof(T), name); }
 
         static int Limit(int v, int min, int max) { return Math.Max(min, Math.Min(max, v)); }
     }

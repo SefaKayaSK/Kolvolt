@@ -56,7 +56,42 @@ namespace Kolvolt
 
         public static void Run(Action<string, bool, string> check)
         {
-            Mapping(check); Sticks(check); TouchPackets(check, true); TouchPackets(check, false); Mouse(check); LightAndIdle(check); Saving(check); Hiding(check); Windows(check);
+            Mapping(check); Sticks(check); TouchPackets(check, true); TouchPackets(check, false); Mouse(check); LightAndIdle(check); Saving(check); Hiding(check); Windows(check); Safety(check);
+        }
+
+        /// <summary>Things that once let a broken file or a planted one do harm.</summary>
+        static void Safety(Action<string, bool, string> check)
+        {
+            string bad = "";
+            foreach (string from in new[] { "99", "-1", "18", "0", "Cross", "Cross,Right", "L2,PS", "" })
+                foreach (string to in new[] { "A", "None", "LT,Right", "Right,Guide", "99", "-5", "Q", "" })
+                    try
+                    {
+                        var p = Profile.Parse("profil:x.exe|X", from + ":" + to);
+                        if (p.Map.Any(m => !Enum.IsDefined(typeof(XboxOutput), m))) bad += " [" + from + ":" + to + "]";
+                        XboxReport.From(State((Ds4Button)0x3FFF0, 1, 128, 128, 255, 255), p);
+                    }
+                    catch (Exception e) { bad += " [" + from + ":" + to + " " + e.GetType().Name + "]"; }
+            check("guvenlik: bozuk tus satiri uygulamayi dusurmuyor", bad == "", bad);
+            check("guvenlik: dogru satir hala okunuyor", Profile.Parse("profil:genel", "Cross:B;L2:None").Map[0] == XboxOutput.B, "");
+            check("guvenlik: kol adresi ayar satirini bozamiyor", Ds4Pad.CleanId("a=b|c\r\nd") == "a_b_c__d" && Ds4Pad.CleanId("a1b2c3d4e5f6") == "a1b2c3d4e5f6", "");
+
+            var rule = (System.Runtime.InteropServices.DefaultDllImportSearchPathsAttribute)Attribute.GetCustomAttribute(typeof(Native).Assembly, typeof(System.Runtime.InteropServices.DefaultDllImportSearchPathsAttribute));
+            check("guvenlik: DLL'ler yalnizca Windows klasorunden", rule != null && rule.Paths == System.Runtime.InteropServices.DllImportSearchPath.System32 && Native.TrustOnlySystemFiles(), "");
+        }
+
+        /// <summary>Runs in the language of the moment: the English text is the longer one.</summary>
+        public static void Tray(Action<string, bool, string> check)
+        {
+            var pads = new List<KeyValuePair<int, string>>();
+            string longest = "";
+            for (int i = 1; i <= 4; i++)
+            {
+                pads.Add(new KeyValuePair<int, string>(i, Lang.Percent(100)));
+                string t = Lang.Tray(pads);
+                if (t.Length > longest.Length) longest = t;
+            }
+            check("tepsi yazisi dort kolda da sigiyor (" + (Lang.English ? "en" : "tr") + ")", longest.Length <= 63 && Lang.Tray(pads).Contains("4"), longest);
         }
 
         static void Mapping(Action<string, bool, string> check)

@@ -1,21 +1,11 @@
-**Yenilikler**
+**Düzeltmeler**
 
-- Sol menülü yeni pencere ve bastığın tuşu anında gösteren kol görseli
-- Tuş haritası: görseldeki bir tuşa tıklayıp yeni görevini seç
-- Dokunmatik yüzeyle fare
-- Çubuk kayması ayarı
-- Oyuna göre kendiliğinden değişen ayarlar
-- Boşta kalan Bluetooth kolunu kapatma ve şarja göre değişen ışık
-- Çift basışı önleme (deneysel, HidHide sürücüsü ister)
-- İngilizce dil desteği
+- Güvenlik: Kolvolt artık Windows dosyalarını yalnızca Windows'un kendi klasöründen yükler. Önceden, yanına aynı adla konmuş sahte bir DLL dosyasını da çalıştırabilirdi.
+- Ayar dosyasındaki bozuk bir satır artık Kolvolt'un açılmasını engellemiyor.
+- İngilizcede dört kol bağlıyken Kolvolt'u kapatabilen hata giderildi.
 
-**What's new**
+**Fixes**
 
-- New window with a side menu and a controller picture that shows what you press
-- Button mapping: click a button in the picture and pick its new job
-- Touchpad as a mouse
-- Stick drift setting
-- Settings that change by themselves per game
-- Turning off idle Bluetooth controllers, and a light that follows the battery
-- Prevent double presses (experimental, needs the HidHide driver)
-- English language support
+- Security: Kolvolt now loads Windows files only from the Windows folder. Before, it could also run a fake DLL file with the same name placed next to it.
+- A broken line in the settings file no longer keeps Kolvolt from starting.
+- Fixed an error that could close Kolvolt with four controllers connected in English.

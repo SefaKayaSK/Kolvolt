@@ -83,12 +83,14 @@ namespace Kolvolt
             Thread.CurrentThread.CurrentUICulture = culture;
             Lang.Choose(true);
             Check("Ingilizce secilince yazilar degisiyor", Lang.T("a", "b") == "b" && Lang.Percent(80) == "80%");
+            Yeni.Tray((name, ok, detail) => Check(name, ok, detail));
             Settings.SetColor("ddeeff", 0x18E030);
             string text = System.IO.File.ReadAllText(file);
             Check("dil ve renkler birlikte saklaniyor", text.Contains("dil=en") && text.Contains("aabbcc=#8000FF") && text.Contains("ddeeff=#18E030"));
             Lang.Choose(false);
             Lang.Load();
             Check("secilen dil Windows dilinden once geliyor", !Lang.English && Lang.Percent(80) == "%80");
+            Yeni.Tray((name, ok, detail) => Check(name, ok, detail));
             System.IO.File.Delete(file);
         }
 

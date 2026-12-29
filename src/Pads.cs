@@ -73,7 +73,7 @@ namespace Kolvolt
             Path = path; Slot = slot;
             Bluetooth = IsBluetooth(path);
             this.handle = handle; this.caps = caps; this.bus = bus;
-            id = ReadId();
+            id = CleanId(ReadId());
             InstanceId = Native.InstanceId(path);
             color = Settings.GetColor(id, defaultColors[slot]);
             batteryLight = Settings.GetBatteryLight(id);
@@ -82,6 +82,9 @@ namespace Kolvolt
             reader.Start();
             writer.Start();
         }
+
+        /// <summary>The address goes into the settings file, so it must not be able to break a line there.</summary>
+        internal static string CleanId(string s) { return string.Concat(s.Select(c => char.IsControl(c) || c == '=' || c == '|' ? '_' : c)); }
 
         string ReadId()
         {
