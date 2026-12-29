@@ -38,10 +38,35 @@ namespace Kolvolt
             return io.Ioctl(0x2AA80C, b, false, 1000, null) == IoResult.Ok;
         }
 
+        /// <summary>Holds Cross with a slightly drifting stick and prints what the game sees each time it changes.</summary>
+        static int Watch(int ms, int[] before)
+        {
+            using (var bus = VigemClient.TryOpen())
+            using (var io = new IoSlot(bus.Handle, 64))
+            {
+                uint a = Plug(io);
+                string last = "";
+                Until(ms, delegate
+                {
+                    var i = Players().Except(before).ToArray();
+                    if (i.Length == 0) return false;
+                    Send(io, a, 150, 128, 0x28, 0, 0);
+                    XState st; XInputGetState((uint)i[0], out st);
+                    string now = "tus " + st.Buttons.ToString("X4") + " cubuk " + st.LX;
+                    if (now != last) Console.WriteLine(last = now);
+                    Thread.Sleep(20);
+                    return false;
+                });
+                io.Ioctl(0x2AA008, VigemClient.Pack(8, a), false, 2000, null);
+            }
+            return 0;
+        }
+
         static int Main(string[] args)
         {
             int hold = args.Length > 0 ? int.Parse(args[0]) : 0;
             var before = Players();
+            if (args.Length > 1) return Watch(hold, before);
             using (var bus = VigemClient.TryOpen())
             using (var io = new IoSlot(bus.Handle, 64))
             {

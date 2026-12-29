@@ -27,6 +27,10 @@ namespace Kolvolt
         volatile PadState state;
         volatile bool closed, wantVirtual = true, virtualActive;
         volatile int color; // 0xRRGGBB
+        volatile bool batteryLight;
+        readonly TouchMouse touch = new TouchMouse(new SystemMouse());
+        PadState still;     // the last position that counted as a movement
+        int lastUse = Environment.TickCount;
         volatile int gameRumble, testRumble; // weak << 8 | strong
         Battery battery;
         bool hasBattery;
@@ -40,8 +44,27 @@ namespace Kolvolt
         public int Color
         {
             get { return color; }
-            set { color = value; Settings.SetColor(id, value); outputChanged.Set(); }
+            set { batteryLight = false; color = value; Settings.SetColor(id, value); outputChanged.Set(); }
         }
+
+        /// <summary>True when the light goes from green to red as the battery empties.</summary>
+        public bool BatteryLight { get { return batteryLight; } }
+        public void FollowBattery() { batteryLight = true; Settings.SetBatteryLight(id); outputChanged.Set(); }
+
+        /// <summary>The colour the pad is showing.</summary>
+        public int LightNow
+        {
+            get { Battery b; return batteryLight && TryGetBattery(out b) && !b.Fault ? BatteryColor(b.Percent) : color; }
+        }
+
+        internal static int BatteryColor(int percent)
+        {
+            int p = Math.Max(0, Math.Min(100, percent));
+            int red = p <= 50 ? 255 : (100 - p) * 255 / 50, green = p >= 50 ? 255 : p * 255 / 50;
+            return red << 16 | green << 8;
+        }
+
+        public string InstanceId { get; private set; }
 
         public bool TryGetBattery(out Battery b) { lock (batteryLock) { b = battery; return hasBattery; } }
 
@@ -51,7 +74,9 @@ namespace Kolvolt
             Bluetooth = IsBluetooth(path);
             this.handle = handle; this.caps = caps; this.bus = bus;
             id = ReadId();
+            InstanceId = Native.InstanceId(path);
             color = Settings.GetColor(id, defaultColors[slot]);
+            batteryLight = Settings.GetBatteryLight(id);
             reader = new Thread(ReadLoop) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "Kol " + (slot + 1) };
             writer = new Thread(WriteLoop) { IsBackground = true, Name = "Kol cikis " + (slot + 1) };
             reader.Start();
@@ -125,7 +150,12 @@ namespace Kolvolt
 
                         PadState s;
                         if (!Ds4Protocol.TryParse(buf, n, Bluetooth, out s)) continue;
-                        if (s.HasBattery) lock (batteryLock) { battery = s.Battery; hasBattery = true; }
+                        if (s.HasBattery)
+                        {
+                            bool changed;
+                            lock (batteryLock) { changed = !hasBattery || battery.Percent != s.Battery.Percent; battery = s.Battery; hasBattery = true; }
+                            if (changed && batteryLight) outputChanged.Set();
+                        }
                         else if (requests < 5 && Environment.TickCount - nextRequest >= 0)
                         {
                             requests++;
@@ -134,6 +164,11 @@ namespace Kolvolt
                             nextRequest = Environment.TickCount + 1000;
                         }
                         state = s;
+                        WatchIdle(s);
+
+                        var profile = Profiles.Active;
+                        if (profile.TouchMouse) touch.Process(s, profile.TouchSpeed, Environment.TickCount);
+                        else touch.Release();
 
                         var current = bus();
                         if (virt != null && (!wantVirtual || current != virtBus))
@@ -150,18 +185,42 @@ namespace Kolvolt
                             virtualActive = virt != null;
                             nextTry = Environment.TickCount + 3000;
                         }
-                        if (virt != null) virt.Send(XboxReport.From(s));
+                        if (virt != null) virt.Send(XboxReport.From(s, profile));
                     }
                 }
             }
             finally
             {
                 virtualActive = false;
+                touch.Release();
                 if (virt != null) virt.Dispose();
                 closed = true;
                 stop.Set();
             }
         }
+
+        /// <summary>Compares positions instead of looking for the centre, so a worn stick that never rests there does not keep the pad awake.</summary>
+        internal static bool Used(PadState now, PadState before)
+        {
+            const int slack = 12;
+            return now.Buttons != Ds4Button.None || now.Dpad != 8 || now.L2 > slack || now.R2 > slack || (now.HasTouch && (now.Finger1.Down || now.Finger2.Down))
+                || Math.Abs(now.LX - before.LX) > slack || Math.Abs(now.LY - before.LY) > slack
+                || Math.Abs(now.RX - before.RX) > slack || Math.Abs(now.RY - before.RY) > slack;
+        }
+
+        void WatchIdle(PadState s)
+        {
+            Battery b;
+            int minutes = Settings.IdleMinutes;
+            if (still == null || Used(s, still) || gameRumble != 0) { still = s; lastUse = Environment.TickCount; return; }
+            if (minutes == 0 || !Bluetooth || Environment.TickCount - lastUse < minutes * 60000) return;
+            lastUse = Environment.TickCount; // if the pad stays, try again after the same time
+            if (TryGetBattery(out b) && (b.Charging || b.Full)) return;
+            TurnOff();
+        }
+
+        /// <summary>Switches a Bluetooth pad off. The PS button wakes it again.</summary>
+        public void TurnOff() { ThreadPool.QueueUserWorkItem(delegate { Native.DisconnectBluetooth(id); }); }
 
         void SetGameRumble(byte weak, byte strong) { gameRumble = weak << 8 | strong; outputChanged.Set(); }
 
@@ -186,7 +245,7 @@ namespace Kolvolt
                     int rumble = gameRumble | testRumble;
                     bool ending = stop.WaitOne(0);
                     if (ending) rumble = 0;
-                    int c = color;
+                    int c = LightNow;
                     io.Write(Ds4Protocol.BuildOutput(Bluetooth, caps.OutputLen, (byte)(rumble >> 8), (byte)rumble, (byte)(c >> 16), (byte)(c >> 8), (byte)c), 500);
                     if (ending) return;
                     // The pad stops a long vibration by itself, so refresh it while a game holds it.
@@ -213,6 +272,8 @@ namespace Kolvolt
         readonly ManualResetEvent stop = new ManualResetEvent(false);
         readonly Thread scanner;
         volatile VigemClient bus;
+        readonly HashSet<string> toHide = new HashSet<string>(); // scanner thread only
+        readonly Hider hider = new Hider(HidHideDriver.TryOpen, HidHideDriver.KernelPath(System.Reflection.Assembly.GetEntryAssembly().Location), Settings.GetHideNotes, Settings.SetHideNotes);
 
         public bool DriverReady { get { return bus != null; } }
 
@@ -251,13 +312,27 @@ namespace Kolvolt
                     var pad = Ds4Pad.TryOpen(path, slot, delegate { return bus; });
                     if (pad != null) lock (pads) pads.Add(pad);
                 }
+                HidePads();
             } while (!stop.WaitOne(1000));
+        }
+
+        /// <summary>A pad that has left stays on the list, so that a running game does not catch it when it comes back.</summary>
+        void HidePads()
+        {
+            if (!Settings.Hide || bus == null) toHide.Clear();
+            else
+                lock (pads)
+                    foreach (var p in pads.Where(p => p.InstanceId != null))
+                        if (p.WantVirtual) toHide.Add(p.InstanceId);
+                        else toHide.Remove(p.InstanceId);
+            hider.Sync(toHide);
         }
 
         public void Dispose()
         {
             stop.Set();
             scanner.Join();
+            hider.Sync(new string[0]);
             foreach (var p in pads) p.Dispose();
             pads.Clear();
             if (bus != null) bus.Dispose();

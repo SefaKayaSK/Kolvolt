@@ -24,6 +24,8 @@ jobs:
         run: |
           .\test\derle-test.cmd
           .\test\Test.exe protokol
+          if ($LASTEXITCODE) { exit 1 }
+          .\test\Gorsel.exe
       - name: Parmak izi
         run: |
           $h = (Get-FileHash Kolvolt.exe -Algorithm SHA256).Hash.ToLower()
@@ -34,6 +36,7 @@ jobs:
           path: |
             Kolvolt.exe
             SHA256SUMS.txt
+            SURUM.md
           if-no-files-found: error
 
   yayinla:
@@ -58,9 +61,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
+            cat SURUM.md
+            echo
             echo "Bu \`Kolvolt.exe\` dosyasını [GitHub bu koddan derledi]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
             echo
             echo "**Kurulum:** Önce [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases) sürücüsünü kur, sonra \`Kolvolt.exe\` dosyasını indirip çalıştır. Windows uyarı gösterirse [nedenini ve dosyayı nasıl kontrol edeceğini oku]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#windows-uyarısı)."
+            echo
+            echo "**Setup:** Install the [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases) driver first, then download and run \`Kolvolt.exe\`. If Windows shows a warning, [read why and how to check the file]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/README.en.md#windows-warning)."
             echo
             echo "**SHA-256:** \`$(cut -d' ' -f1 SHA256SUMS.txt)\`"
           } > notlar.md

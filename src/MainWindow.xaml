@@ -1,130 +1,209 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Kolvolt" Width="430" SizeToContent="Height" MinHeight="260" ResizeMode="CanMinimize"
+        Title="Kolvolt" Width="430" SizeToContent="Height" MinHeight="200" ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen" Background="#15181C" Foreground="#E9ECEF"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
         UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
   <Window.Resources>
-    <SolidColorBrush x:Key="Card" Color="#1E2227"/>
-    <SolidColorBrush x:Key="Line" Color="#343A42"/>
-    <SolidColorBrush x:Key="Text" Color="#E9ECEF"/>
-    <SolidColorBrush x:Key="Muted" Color="#A3ABB5"/>
-    <SolidColorBrush x:Key="Warn" Color="#F2B84B"/>
-
-    <Style x:Key="Focus">
-      <Setter Property="Control.Template"><Setter.Value><ControlTemplate>
-        <Rectangle Margin="-3" RadiusX="8" RadiusY="8" Stroke="#E9ECEF" StrokeThickness="2"/>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-
-    <Style x:Key="Switch" TargetType="ToggleButton">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToggleButton">
-        <Border x:Name="track" Width="42" Height="24" CornerRadius="12" Background="#3B424B">
-          <Ellipse x:Name="knob" Width="18" Height="18" Fill="#C4CAD1" HorizontalAlignment="Left" Margin="3,0"/>
-        </Border>
-        <ControlTemplate.Triggers>
-          <Trigger Property="IsChecked" Value="True">
-            <Setter TargetName="track" Property="Background" Value="#E9ECEF"/>
-            <Setter TargetName="knob" Property="Fill" Value="#15181C"/>
-            <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
-          </Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-
-    <Style x:Key="Quiet" TargetType="Button">
-      <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Foreground" Value="{StaticResource Text}"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
-      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <Border x:Name="b" Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="6" Padding="12,5">
-          <ContentPresenter/>
-        </Border>
-        <ControlTemplate.Triggers>
-          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2A3037"/></Trigger>
-          <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#343A42"/></Trigger>
-        </ControlTemplate.Triggers>
-      </ControlTemplate></Setter.Value></Setter>
-    </Style>
-
     <DataTemplate x:Key="PadCard">
       <Border Background="{StaticResource Card}" CornerRadius="10" Padding="18,16" Margin="0,0,0,12">
-        <StackPanel>
-          <DockPanel>
-            <TextBlock DockPanel.Dock="Right" Text="{Binding Connection}" Foreground="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center"/>
-            <StackPanel Orientation="Horizontal">
-              <Border Width="30" Height="8" CornerRadius="2,2,4,4" Background="{Binding LightBar}" VerticalAlignment="Center" Margin="0,2,10,0"/>
-              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"/>
-            </StackPanel>
-          </DockPanel>
-
-          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-            <TextBlock Text="{Binding Percent}" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="44" FontWeight="SemiBold" LineHeight="50" LineStackingStrategy="BlockLineHeight"/>
-            <TextBlock Text="{Binding BatteryNote}" Foreground="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="12,0,0,8"/>
+        <DockPanel>
+          <StackPanel DockPanel.Dock="{Binding PictureSide}" Margin="{Binding PictureMargin}">
+            <Viewbox Width="{Binding PictureWidth}"><ContentPresenter Content="{Binding Picture}"/></Viewbox>
+            <TextBlock Text="{Binding Pressed}" Foreground="{StaticResource Muted}" FontSize="13" TextAlignment="Center" TextTrimming="CharacterEllipsis" Width="{Binding PictureWidth}" Margin="0,8,0,0"/>
           </StackPanel>
+          <StackPanel VerticalAlignment="Center">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" Text="{Binding Connection}" Foreground="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center"/>
+              <StackPanel Orientation="Horizontal">
+                <Border Width="30" Height="8" CornerRadius="2,2,4,4" Background="{Binding LightBar}" VerticalAlignment="Center" Margin="0,2,10,0"/>
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15"/>
+              </StackPanel>
+            </DockPanel>
 
-          <ItemsControl ItemsSource="{Binding Cells}" Margin="-2,8,-2,0" Focusable="False">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate><DataTemplate>
-              <Border Height="10" CornerRadius="2" Margin="2,0" Background="{Binding}"/>
-            </DataTemplate></ItemsControl.ItemTemplate>
-          </ItemsControl>
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+              <TextBlock Text="{Binding Percent}" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="38" FontWeight="SemiBold" LineHeight="44" LineStackingStrategy="BlockLineHeight"/>
+              <TextBlock Text="{Binding BatteryNote}" Foreground="{StaticResource Muted}" VerticalAlignment="Bottom" Margin="12,0,0,7"/>
+            </StackPanel>
 
-          <DockPanel Margin="0,18,0,0">
-            <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Özel" Command="{Binding CustomColor}" ToolTip="Listede olmayan bir renk seç"/>
-            <TextBlock Text="Işık rengi" VerticalAlignment="Center" Margin="0,0,10,0"/>
-            <ItemsControl ItemsSource="{Binding Swatches}" Focusable="False" VerticalAlignment="Center">
-              <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl ItemsSource="{Binding Cells}" Margin="-2,6,-2,0" Focusable="False">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate><DataTemplate>
-                <Button Command="{Binding Pick}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}">
-                  <Button.Template><ControlTemplate TargetType="Button">
-                    <Border Width="26" Height="26" CornerRadius="13" BorderThickness="2" BorderBrush="{Binding Ring}" Background="Transparent">
-                      <Ellipse Width="16" Height="16" Fill="{Binding Fill}"/>
-                    </Border>
-                  </ControlTemplate></Button.Template>
-                </Button>
+                <Border Height="10" CornerRadius="2" Margin="2,0" Background="{Binding}"/>
               </DataTemplate></ItemsControl.ItemTemplate>
             </ItemsControl>
-          </DockPanel>
 
-          <DockPanel Margin="0,18,0,0">
-            <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding XboxMode, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="Oyunlara Xbox kolu olarak göster"/>
-            <StackPanel Margin="0,0,12,0">
-              <TextBlock Text="Oyunlara Xbox kolu olarak göster"/>
-              <TextBlock Text="{Binding XboxNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"/>
+            <DockPanel Margin="0,14,0,0" LastChildFill="False">
+              <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="{DynamicResource T.Custom}" Command="{Binding CustomColor}" ToolTip="{DynamicResource T.CustomTip}"/>
+              <ItemsControl ItemsSource="{Binding Swatches}" Focusable="False" VerticalAlignment="Center" Margin="-5,0,0,0" AutomationProperties.Name="{DynamicResource T.Light}">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate><DataTemplate>
+                  <Button Command="{Binding Pick}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" Cursor="Hand" FocusVisualStyle="{StaticResource Focus}">
+                    <Button.Template><ControlTemplate TargetType="Button">
+                      <Border Width="26" Height="26" CornerRadius="13" BorderThickness="2" BorderBrush="{Binding Ring}" Background="Transparent">
+                        <Ellipse Width="16" Height="16" Fill="{Binding Fill}"/>
+                      </Border>
+                    </ControlTemplate></Button.Template>
+                  </Button>
+                </DataTemplate></ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </DockPanel>
+
+            <DockPanel Margin="0,14,0,0">
+              <ToggleButton DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding XboxMode, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource T.Xbox}"/>
+              <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="{DynamicResource T.Xbox}"/>
+                <TextBlock Text="{Binding XboxNote}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0" Padding="0,0,0,3"/>
+              </StackPanel>
+            </DockPanel>
+
+            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+              <Button Style="{StaticResource Quiet}" Content="{DynamicResource T.Buzz}" Command="{Binding Buzz}" ToolTip="{DynamicResource T.BuzzTip}"/>
+              <Button Style="{StaticResource Quiet}" Content="{DynamicResource T.Off}" Command="{Binding TurnOff}" Visibility="{Binding TurnOffVisible}" ToolTip="{DynamicResource T.OffTip}" Margin="8,0,0,0"/>
             </StackPanel>
-          </DockPanel>
-
-          <DockPanel Margin="0,14,0,0">
-            <Button DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Titret" Command="{Binding Buzz}" ToolTip="Hangi kol olduğunu anlamak için kısa bir titreşim gönderir"/>
-            <TextBlock Text="{Binding Pressed}" Foreground="{StaticResource Muted}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
-          </DockPanel>
-        </StackPanel>
+          </StackPanel>
+        </DockPanel>
       </Border>
     </DataTemplate>
   </Window.Resources>
 
-  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-  <StackPanel Margin="18,18,18,16">
-    <Border x:Name="Empty" Background="{StaticResource Card}" CornerRadius="10" Padding="18,26" Margin="0,0,0,12">
-      <StackPanel>
-        <TextBlock Text="Bağlı kol yok" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
-        <TextBlock Text="Kolu açmak için PS tuşuna bas ya da USB kablosunu tak. Kol bulununca burada görünür." Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
-      </StackPanel>
+  <DockPanel>
+    <Border x:Name="Side" DockPanel.Dock="Left" Width="188" Background="#1A1D22" Visibility="Collapsed">
+      <DockPanel Margin="10,14,10,14">
+        <StackPanel x:Name="Nav" DockPanel.Dock="Top">
+          <RadioButton x:Name="NavPads" GroupName="Nav" IsChecked="True" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="{DynamicResource T.NavPads}"/>
+          <RadioButton x:Name="NavMap" GroupName="Nav" Style="{StaticResource Nav}" Tag="&#xE765;" Content="{DynamicResource T.NavMap}"/>
+          <RadioButton x:Name="NavSticks" GroupName="Nav" Style="{StaticResource Nav}" Tag="&#xE7C2;" Content="{DynamicResource T.NavSticks}"/>
+          <RadioButton x:Name="NavTouch" GroupName="Nav" Style="{StaticResource Nav}" Tag="&#xE962;" Content="{DynamicResource T.NavTouch}"/>
+          <RadioButton x:Name="NavGeneral" GroupName="Nav" Style="{StaticResource Nav}" Tag="&#xE713;" Content="{DynamicResource T.NavGeneral}"/>
+        </StackPanel>
+        <StackPanel x:Name="SideFoot" DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
+          <TextBlock x:Name="GameNow" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="10,0,10,10"/>
+        </StackPanel>
+      </DockPanel>
     </Border>
-    <ItemsControl x:Name="PadList" ItemTemplate="{StaticResource PadCard}" Focusable="False"/>
-    <Border x:Name="DriverNote" Background="{StaticResource Card}" CornerRadius="10" Padding="18,16" Margin="0,0,0,12">
-      <StackPanel>
-        <TextBlock Text="Xbox kolu sürücüsü kurulu değil" Foreground="{StaticResource Warn}" FontWeight="SemiBold" FontSize="15"/>
-        <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,12"
-                   Text="Şarj ve ışık rengi çalışır, ama oyunlar kolunu Xbox kolu olarak göremez. Ücretsiz ViGEmBus sürücüsünü kurunca burası kendiliğinden kaybolur."/>
-        <Button x:Name="DriverLink" Style="{StaticResource Quiet}" Content="Sürücüyü indir" HorizontalAlignment="Left" ToolTip="ViGEmBus'ın resmi GitHub sayfasını açar"/>
+
+    <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+      <StackPanel x:Name="Pages" Margin="18,18,18,6">
+        <StackPanel x:Name="PagePads">
+          <Border x:Name="Empty" Background="{StaticResource Card}" CornerRadius="10" Padding="18,26" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="{DynamicResource T.Empty}" FontSize="20" FontWeight="SemiBold" FontFamily="Segoe UI Variable Display, Segoe UI"/>
+              <TextBlock Text="{DynamicResource T.EmptyHelp}" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+            </StackPanel>
+          </Border>
+          <ItemsControl x:Name="PadList" ItemTemplate="{StaticResource PadCard}" Focusable="False"/>
+          <Border x:Name="DriverNote" Background="{StaticResource Card}" CornerRadius="10" Padding="18,16" Margin="0,0,0,12">
+            <StackPanel>
+              <TextBlock Text="{DynamicResource T.Driver}" Foreground="{StaticResource Warn}" FontWeight="SemiBold" FontSize="15"/>
+              <TextBlock Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,12" Text="{DynamicResource T.DriverHelp}"/>
+              <Button x:Name="DriverLink" Style="{StaticResource Quiet}" Content="{DynamicResource T.DriverGet}" HorizontalAlignment="Left" ToolTip="{DynamicResource T.DriverTip}"/>
+            </StackPanel>
+          </Border>
+          <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="2,0,2,10" Text="{DynamicResource T.Footer}"/>
+          <DockPanel x:Name="SmallFoot" Margin="0,2,0,10" LastChildFill="False">
+            <Button x:Name="OpenSettings" DockPanel.Dock="Left" Style="{StaticResource Quiet}" Content="{DynamicResource T.Settings}"/>
+            <StackPanel x:Name="LangRow" DockPanel.Dock="Right" Orientation="Horizontal">
+              <RadioButton x:Name="LangTr" GroupName="Lang" Style="{StaticResource LangPick}" Content="Türkçe"/>
+              <RadioButton x:Name="LangEn" GroupName="Lang" Style="{StaticResource LangPick}" Content="English" Margin="4,0,0,0"/>
+            </StackPanel>
+          </DockPanel>
+        </StackPanel>
+
+        <Border x:Name="GameBar" Background="{StaticResource Card}" CornerRadius="10" Padding="18,12" Margin="0,0,0,12" Visibility="Collapsed">
+          <StackPanel>
+            <DockPanel>
+              <Button x:Name="RemoveGame" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="{DynamicResource T.RemoveGame}" Margin="8,0,0,0"/>
+              <Button x:Name="AddGame" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="{DynamicResource T.AddGame}" Margin="8,0,0,0"/>
+              <ComboBox x:Name="Games" Style="{StaticResource Pick}" AutomationProperties.Name="{DynamicResource T.GamePick}"/>
+            </DockPanel>
+            <TextBlock Text="{DynamicResource T.GameHelp}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,8,0,0"/>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="PageMap" Background="{StaticResource Card}" CornerRadius="10" Padding="18,14" Margin="0,0,0,12" Visibility="Collapsed">
+          <StackPanel>
+            <DockPanel Margin="0,0,0,12">
+              <Button x:Name="ResetMap" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="{DynamicResource T.Reset}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+              <StackPanel>
+                <TextBlock Text="{DynamicResource T.Map}"/>
+                <TextBlock Text="{DynamicResource T.MapHelp}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              </StackPanel>
+            </DockPanel>
+            <ContentControl x:Name="MapHost" HorizontalAlignment="Center" Focusable="False"/>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="PageSticks" Background="{StaticResource Card}" CornerRadius="10" Padding="18,14" Margin="0,0,0,12" Visibility="Collapsed">
+          <StackPanel>
+            <TextBlock Text="{DynamicResource T.Drift}"/>
+            <TextBlock Text="{DynamicResource T.DriftHelp}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,16"/>
+            <UniformGrid Rows="1" Margin="-12,0">
+              <StackPanel Margin="12,0">
+                <TextBlock Text="{DynamicResource T.Left}" HorizontalAlignment="Center"/>
+                <ContentControl x:Name="LeftView" HorizontalAlignment="Center" Focusable="False" Margin="0,10"/>
+                <TextBlock x:Name="LeftNow" Foreground="{StaticResource Muted}" FontSize="13" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+                <DockPanel>
+                  <TextBlock x:Name="DeadLeftText" DockPanel.Dock="Right" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                  <Slider x:Name="DeadLeft" Style="{StaticResource Range}" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5" AutomationProperties.Name="{DynamicResource T.Left}"/>
+                </DockPanel>
+              </StackPanel>
+              <StackPanel Margin="12,0">
+                <TextBlock Text="{DynamicResource T.Right}" HorizontalAlignment="Center"/>
+                <ContentControl x:Name="RightView" HorizontalAlignment="Center" Focusable="False" Margin="0,10"/>
+                <TextBlock x:Name="RightNow" Foreground="{StaticResource Muted}" FontSize="13" HorizontalAlignment="Center" Margin="0,0,0,14"/>
+                <DockPanel>
+                  <TextBlock x:Name="DeadRightText" DockPanel.Dock="Right" Width="44" TextAlignment="Right" VerticalAlignment="Center"/>
+                  <Slider x:Name="DeadRight" Style="{StaticResource Range}" Maximum="40" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="5" AutomationProperties.Name="{DynamicResource T.Right}"/>
+                </DockPanel>
+              </StackPanel>
+            </UniformGrid>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="PageTouch" Background="{StaticResource Card}" CornerRadius="10" Padding="18,14" Margin="0,0,0,12" Visibility="Collapsed">
+          <StackPanel>
+            <DockPanel>
+              <ComboBox x:Name="Touch" DockPanel.Dock="Right" Width="150" Style="{StaticResource Pick}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource T.Touch}"/>
+              <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="{DynamicResource T.Touch}"/>
+                <TextBlock Text="{DynamicResource T.TouchHelp}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              </StackPanel>
+            </DockPanel>
+            <ContentControl x:Name="TouchHost" HorizontalAlignment="Center" Focusable="False" Margin="0,18,0,12"/>
+            <DockPanel x:Name="SpeedRow" Margin="0,4,0,0">
+              <TextBlock Text="{DynamicResource T.Speed}" Width="110" VerticalAlignment="Center"/>
+              <TextBlock x:Name="SpeedText" DockPanel.Dock="Right" Width="48" TextAlignment="Right" VerticalAlignment="Center"/>
+              <Slider x:Name="Speed" Style="{StaticResource Range}" Minimum="25" Maximum="300" TickFrequency="25" IsSnapToTickEnabled="True" SmallChange="25" LargeChange="25" AutomationProperties.Name="{DynamicResource T.Speed}"/>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+
+        <StackPanel x:Name="PageGeneral" Visibility="Collapsed">
+          <Border Background="{StaticResource Card}" CornerRadius="10" Padding="18,14" Margin="0,0,0,12">
+            <DockPanel>
+              <ComboBox x:Name="Idle" DockPanel.Dock="Right" Width="150" Style="{StaticResource Pick}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource T.Idle}"/>
+              <StackPanel Margin="0,0,12,0">
+                <TextBlock Text="{DynamicResource T.Idle}"/>
+                <TextBlock Text="{DynamicResource T.IdleHelp}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+          <Border Background="{StaticResource Card}" CornerRadius="10" Padding="18,14" Margin="0,0,0,12">
+            <StackPanel>
+              <DockPanel>
+                <ToggleButton x:Name="Hide" DockPanel.Dock="Right" Style="{StaticResource Switch}" VerticalAlignment="Center" AutomationProperties.Name="{DynamicResource T.Hide}"/>
+                <StackPanel Margin="0,0,12,0">
+                  <TextBlock Text="{DynamicResource T.Hide}"/>
+                  <TextBlock Text="{DynamicResource T.HideHelp}" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+              </DockPanel>
+              <TextBlock x:Name="HideNote" Foreground="{StaticResource Warn}" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0"/>
+              <Button x:Name="HideGet" Style="{StaticResource Quiet}" Content="{DynamicResource T.HideGet}" HorizontalAlignment="Left" Margin="0,10,0,0" ToolTip="{DynamicResource T.HideGetTip}"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
       </StackPanel>
-    </Border>
-    <TextBlock Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="2,0"
-               Text="Oynarken bu uygulama açık kalmalı. Simge durumuna küçültünce saatin yanına iner. Oyun bir basışı iki kez algılarsa PS4 kolunu da görüyordur; ücretsiz HidHide sürücüsü onu gizler."/>
-  </StackPanel>
-  </ScrollViewer>
+    </ScrollViewer>
+  </DockPanel>
 </Window>

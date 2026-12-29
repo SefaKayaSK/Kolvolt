@@ -17,8 +17,8 @@ using System.Windows.Threading;
 using Forms = System.Windows.Forms;
 
 [assembly: AssemblyTitle("Kolvolt")]
-[assembly: AssemblyDescription("PS4 kollarının şarjını gösterir ve oyunlara Xbox kolu olarak tanıtır")]
-[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyDescription("Shows PS4 controller battery and presents it to games as an Xbox controller")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace Kolvolt
 {
@@ -51,7 +51,7 @@ namespace Kolvolt
             Pair(Ds4Button.Cross, "✕"), Pair(Ds4Button.Circle, "○"), Pair(Ds4Button.Square, "□"), Pair(Ds4Button.Triangle, "△"),
             Pair(Ds4Button.L1, "L1"), Pair(Ds4Button.R1, "R1"), Pair(Ds4Button.L2, "L2"), Pair(Ds4Button.R2, "R2"),
             Pair(Ds4Button.L3, "L3"), Pair(Ds4Button.R3, "R3"), Pair(Ds4Button.Share, "Share"), Pair(Ds4Button.Options, "Options"),
-            Pair(Ds4Button.PS, "PS"), Pair(Ds4Button.Touchpad, "Dokunmatik yüzey")
+            Pair(Ds4Button.PS, "PS"), Pair(Ds4Button.Touchpad, null)
         };
         static readonly string[] dpad = { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" };
 
@@ -68,42 +68,70 @@ namespace Kolvolt
         public PadView(Ds4Pad pad)
         {
             Pad = pad;
-            Name = "Kol " + (pad.Slot + 1);
-            Connection = pad.Bluetooth ? "Bluetooth" : "USB kablo";
             CustomColor = new Command(PickCustom);
             ShowColor();
             Buzz = new Command(pad.Buzz);
+            TurnOff = new Command(pad.TurnOff);
         }
 
-        public string Name { get; private set; }
-        public string Connection { get; private set; }
+        public string Name { get { return Lang.T("Kol ", "Controller ") + (Pad.Slot + 1); } }
+        public string Connection { get { return Pad.Bluetooth ? "Bluetooth" : Lang.T("USB kablo", "USB cable"); } }
         public Brush LightBar { get; private set; }
         public ICommand Buzz { get; private set; }
+        public ICommand TurnOff { get; private set; }
+        public Visibility TurnOffVisible { get { return Pad.Bluetooth ? Visibility.Visible : Visibility.Collapsed; } }
         public ICommand CustomColor { get; private set; }
         public Swatch[] Swatches { get; private set; }
 
-        static readonly KeyValuePair<string, int>[] palette =
+        static readonly Tone[] palette =
         {
-            Tone("Mavi", 0x2050FF), Tone("Mor", 0x8000FF), Tone("Pembe", 0xFF2090), Tone("Kırmızı", 0xFF1818),
-            Tone("Turuncu", 0xFF6000), Tone("Yeşil", 0x18E030), Tone("Turkuaz", 0x00D0D0), Tone("Beyaz", 0xFFFFFF)
+            new Tone("Mavi", "Blue", 0x2050FF), new Tone("Mor", "Purple", 0x8000FF), new Tone("Pembe", "Pink", 0xFF2090), new Tone("Kırmızı", "Red", 0xFF1818),
+            new Tone("Turuncu", "Orange", 0xFF6000), new Tone("Yeşil", "Green", 0x18E030), new Tone("Turkuaz", "Turquoise", 0x00D0D0), new Tone("Beyaz", "White", 0xFFFFFF)
         };
-        static KeyValuePair<string, int> Tone(string name, int rgb) { return new KeyValuePair<string, int>(name, rgb); }
+        sealed class Tone
+        {
+            public readonly string Tr, En;
+            public readonly int Rgb;
+            public Tone(string tr, string en, int rgb) { Tr = tr; En = en; Rgb = rgb; }
+        }
         static Brush FromRgb(int c) { return Frozen((byte)(c >> 16), (byte)(c >> 8), (byte)c); }
+
+        static readonly Brush batteryFill = MakeBatteryFill();
+        static Brush MakeBatteryFill()
+        {
+            var b = new LinearGradientBrush(new GradientStopCollection
+            {
+                new GradientStop(Color.FromRgb(0xFF, 0x30, 0x20), 0.15), new GradientStop(Color.FromRgb(0xFF, 0xD0, 0x20), 0.5), new GradientStop(Color.FromRgb(0x20, 0xE0, 0x40), 0.85)
+            }, 0);
+            b.Freeze();
+            return b;
+        }
+        int shownLight;
 
         void SetColor(int rgb) { Pad.Color = rgb; ShowColor(); }
 
         void ShowColor()
         {
-            int now = Pad.Color;
-            LightBar = FromRgb(now);
-            Swatches = palette.Select(p => new Swatch
+            bool battery = Pad.BatteryLight;
+            int now = battery ? -1 : Pad.Color;
+            shownLight = Pad.LightNow;
+            LightBar = FromRgb(shownLight);
+            Swatches = new[] { new Swatch
             {
-                Name = p.Key, Fill = FromRgb(p.Value), Ring = p.Value == now ? Normal : Brushes.Transparent,
-                Pick = new Command(delegate { SetColor(p.Value); })
-            }).ToArray();
+                Name = Lang.T("Şarja göre: doluyken yeşil, azaldıkça sarı ve kırmızı", "Follow the battery: green when full, then yellow and red"),
+                Fill = batteryFill, Ring = battery ? Normal : Brushes.Transparent,
+                Pick = new Command(delegate { Pad.FollowBattery(); ShowColor(); })
+            } }.Concat(palette.Select(p => new Swatch
+            {
+                Name = Lang.T(p.Tr, p.En), Fill = FromRgb(p.Rgb), Ring = p.Rgb == now ? Normal : Brushes.Transparent,
+                Pick = new Command(delegate { SetColor(p.Rgb); })
+            })).ToArray();
             Raise("LightBar");
             Raise("Swatches");
         }
+
+        /// <summary>Shows the texts that do not refresh by themselves in the new language.</summary>
+        public void LanguageChanged() { Raise("Name"); Raise("Connection"); ShowColor(); }
 
         void PickCustom()
         {
@@ -133,14 +161,34 @@ namespace Kolvolt
         }
         void Raise(string name) { if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs(name)); }
 
+        // The live drawing sits on the left when two controllers share the page, and on top when there is only one.
+        readonly PadPicture picture = new PadPicture(false);
+        bool alone;
+        public PadPicture Picture { get { return picture; } }
+        public Dock PictureSide { get { return alone ? Dock.Top : Dock.Left; } }
+        public double PictureWidth { get { return alone ? 400 : 270; } }
+        public Thickness PictureMargin { get { return alone ? new Thickness(0, 0, 0, 14) : new Thickness(0, 0, 24, 0); } }
+        public bool Alone
+        {
+            set
+            {
+                if (alone == value) return;
+                alone = value;
+                Raise("PictureSide"); Raise("PictureWidth"); Raise("PictureMargin");
+            }
+        }
+        public void Draw(double seconds) { picture.Show(Pad.State, Look.FromRgb(Pad.LightNow), seconds); }
+
         /// <summary>Returns true once, when the battery has just become low.</summary>
         public bool Refresh(bool driverReady)
         {
+            if (Pad.LightNow != shownLight) ShowColor();
             Battery b;
             bool known = Pad.TryGetBattery(out b) && !b.Fault;
-            Set("Percent", known ? "%" + b.Percent : "—");
-            Set("BatteryNote", !known ? (b.Fault ? "Kol şarj hatası bildiriyor" : "Şarj bilgisi bekleniyor")
-                : b.Full ? "Doldu, kablo takılı" : b.Charging ? "Şarj oluyor" : b.Percent <= LowPercent ? "Şarjı azaldı" : "Pilden çalışıyor");
+            Set("Percent", known ? Lang.Percent(b.Percent) : "—");
+            Set("BatteryNote", !known ? (b.Fault ? Lang.T("Kol şarj hatası bildiriyor", "Controller reports a charging error") : Lang.T("Şarj bilgisi bekleniyor", "Waiting for battery info"))
+                : b.Full ? Lang.T("Doldu, kablo takılı", "Full, plugged in") : b.Charging ? Lang.T("Şarj oluyor", "Charging")
+                : b.Percent <= LowPercent ? Lang.T("Şarjı azaldı", "Battery is low") : Lang.T("Pilden çalışıyor", "On battery"));
 
             int lit = !known ? 0 : Math.Max(1, b.Percent / 10);
             Brush fill = b.Charging || b.Full ? Charge : b.Percent <= 10 ? Red : b.Percent <= LowPercent ? Amber : Normal;
@@ -153,8 +201,9 @@ namespace Kolvolt
             }
 
             bool on = Pad.VirtualActive;
-            Set("XboxNote", !Pad.WantVirtual ? "Kapalı: oyunlar bunu PS4 kolu olarak görür" : on ? "Açık: oyunlar bunu Xbox 360 kolu olarak görüyor"
-                : driverReady ? "Hazırlanıyor" : "Sürücü olmadığı için çalışmıyor");
+            Set("XboxNote", !Pad.WantVirtual ? Lang.T("Kapalı: oyunlar bunu PS4 kolu olarak görür", "Off: games see this as a PS4 controller")
+                : on ? Lang.T("Açık: oyunlar bunu Xbox 360 kolu olarak görüyor", "On: games see this as an Xbox 360 controller")
+                : driverReady ? Lang.T("Hazırlanıyor", "Getting ready") : Lang.T("Sürücü olmadığı için çalışmıyor", "Not working because the driver is missing"));
             Set("Pressed", Describe(Pad.State));
 
             bool low = known && !b.Charging && !b.Full && b.Percent <= LowPercent;
@@ -166,11 +215,11 @@ namespace Kolvolt
 
         static string Describe(PadState s)
         {
-            var parts = names.Where(n => (s.Buttons & n.Key) != 0).Select(n => n.Value).ToList();
+            var parts = names.Where(n => (s.Buttons & n.Key) != 0).Select(n => n.Value ?? Lang.T("Dokunmatik yüzey", "Touchpad")).ToList();
             if (s.Dpad < 8) parts.Insert(0, dpad[s.Dpad]);
-            if (Away(s.LX, s.LY)) parts.Add("Sol çubuk");
-            if (Away(s.RX, s.RY)) parts.Add("Sağ çubuk");
-            return parts.Count == 0 ? "Denemek için bir tuşa bas" : "Basılan: " + string.Join("  ", parts);
+            if (Away(s.LX, s.LY)) parts.Add(Lang.T("Sol çubuk", "Left stick"));
+            if (Away(s.RX, s.RY)) parts.Add(Lang.T("Sağ çubuk", "Right stick"));
+            return parts.Count == 0 ? Lang.T("Denemek için bir tuşa bas", "Press a button to test") : Lang.T("Basılan: ", "Pressed: ") + string.Join("  ", parts);
         }
         static bool Away(byte x, byte y) { return Math.Abs(x - 128) > 30 || Math.Abs(y - 128) > 30; }
     }
@@ -179,6 +228,7 @@ namespace Kolvolt
     {
         [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int attr, ref int v, int size);
 
+        public const string HidePage = "https://github.com/nefarius/HidHide/releases";
         const string DriverPage = "https://github.com/nefarius/ViGEmBus/releases";
 
         static readonly ObservableCollection<PadView> views = new ObservableCollection<PadView>();
@@ -191,36 +241,55 @@ namespace Kolvolt
             using (var show = new EventWaitHandle(false, EventResetMode.AutoReset, "Kolvolt.Goster"))
             {
                 if (!first) { show.Set(); return; }
+                Lang.Load();
+                Profiles.Load();
                 using (var pads = new PadManager()) Run(pads, show);
             }
         }
 
         static System.IO.Stream Resource(string name) { return Assembly.GetExecutingAssembly().GetManifestResourceStream(name); }
 
-        static void Run(PadManager pads, EventWaitHandle show)
+        /// <summary>Loads a window and gives it what all windows share.</summary>
+        public static Window LoadWindow(string name)
         {
-            var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
             Window window;
-            using (var s = Resource("MainWindow.xaml")) window = (Window)XamlReader.Load(s);
+            using (var s = Resource(name)) window = (Window)XamlReader.Load(s);
             using (var s = Resource("kolvolt.ico")) window.Icon = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-
-            var empty = (UIElement)window.FindName("Empty");
-            var driverNote = (UIElement)window.FindName("DriverNote");
-            ((ItemsControl)window.FindName("PadList")).ItemsSource = views;
-            driverNote.Visibility = Visibility.Collapsed;
-            ((Button)window.FindName("DriverLink")).Click += delegate
-            {
-                try { System.Diagnostics.Process.Start(DriverPage); }
-                catch (Win32Exception) { MessageBox.Show(window, "Tarayıcı açılamadı. Adres:\n" + DriverPage, "Kolvolt"); }
-            };
             window.MaxHeight = SystemParameters.WorkArea.Height - 20;
-
+            // Windows grow downwards as their contents grow: move them up instead of letting them slide off the screen.
+            window.SizeChanged += delegate
+            {
+                Rect area = SystemParameters.WorkArea;
+                if (area.Contains(new Point(window.Left + 50, window.Top)) && window.Top + window.ActualHeight > area.Bottom)
+                    window.Top = Math.Max(area.Top, area.Bottom - window.ActualHeight);
+            };
             window.SourceInitialized += delegate
             {
                 int on = 1;
                 DwmSetWindowAttribute(new WindowInteropHelper(window).Handle, 20, ref on, 4); // dark title bar
             };
+            return window;
+        }
 
+        public static void OpenPage(Window owner, string address)
+        {
+            try { System.Diagnostics.Process.Start(address); }
+            catch (Win32Exception) { MessageBox.Show(owner, Lang.T("Tarayıcı açılamadı. Adres:\n", "Could not open the browser. Address:\n") + address, "Kolvolt"); }
+        }
+
+        static void Run(PadManager pads, EventWaitHandle show)
+        {
+            var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+            using (var s = Resource("Theme.xaml")) app.Resources = (ResourceDictionary)XamlReader.Load(s);
+            Window window = LoadWindow("MainWindow.xaml");
+
+            var empty = (UIElement)window.FindName("Empty");
+            var driverNote = (UIElement)window.FindName("DriverNote");
+            ((ItemsControl)window.FindName("PadList")).ItemsSource = views;
+            driverNote.Visibility = Visibility.Collapsed;
+            ((Button)window.FindName("DriverLink")).Click += delegate { OpenPage(window, DriverPage); };
+            var gameNow = (TextBlock)window.FindName("GameNow");
+            var view = new MainView(window, views);
             var tray = new Forms.NotifyIcon { Text = "Kolvolt", Visible = true };
             using (var s = Resource("kolvolt.ico")) tray.Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize);
             Action open = delegate
@@ -230,18 +299,44 @@ namespace Kolvolt
                 window.Activate();
             };
             var menu = new Forms.ContextMenuStrip();
-            menu.Items.Add("Aç", null, delegate { open(); });
-            menu.Items.Add("Çık", null, delegate { window.Close(); });
+            var openItem = menu.Items.Add("", null, delegate { open(); });
+            var exitItem = menu.Items.Add("", null, delegate { window.Close(); });
+            Action relabel = delegate
+            {
+                foreach (var t in Lang.Window) app.Resources[t.Key] = t.Value[Lang.English ? 1 : 0];
+                openItem.Text = Lang.T("Aç", "Open");
+                exitItem.Text = Lang.T("Çık", "Exit");
+                foreach (var v in views) v.LanguageChanged();
+                view.LanguageChanged();
+            };
+            relabel();
+            var turkish = (RadioButton)window.FindName("LangTr");
+            var english = (RadioButton)window.FindName("LangEn");
+            (Lang.English ? english : turkish).IsChecked = true;
+            turkish.Checked += delegate { Lang.Choose(false); relabel(); };
+            english.Checked += delegate { Lang.Choose(true); relabel(); };
             tray.ContextMenuStrip = menu;
             tray.MouseClick += delegate(object o, Forms.MouseEventArgs e) { if (e.Button == Forms.MouseButtons.Left) open(); };
             window.StateChanged += delegate { if (window.WindowState == WindowState.Minimized) window.Hide(); };
 
             var wait = ThreadPool.RegisterWaitForSingleObject(show, delegate { app.Dispatcher.BeginInvoke(open); }, null, Timeout.Infinite, false);
 
+            string self = Assembly.GetExecutingAssembly().Location;
+            int beat = 0;
             var started = Environment.TickCount;
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             timer.Tick += delegate
             {
+                if (beat++ % 5 == 0)
+                {
+                    // Kolvolt itself in front changes nothing, so that you can see what the game was using.
+                    string front = Native.ForegroundProgram();
+                    if (front != null && !front.Equals(self, StringComparison.OrdinalIgnoreCase)) Profiles.Follow(System.IO.Path.GetFileName(front));
+                    Profiles.OnDesktop = !Native.FullScreenInFront();
+                    string title = Profiles.Active.Title == null ? "" : Lang.T("Etkin: ", "Active: ") + Profiles.Active.Title;
+                    if (gameNow.Text != title) gameNow.Text = title;
+                    gameNow.Visibility = title == "" ? Visibility.Collapsed : Visibility.Visible;
+                }
                 var now = pads.Pads;
                 for (int i = views.Count - 1; i >= 0; i--) if (!now.Contains(views[i].Pad)) views.RemoveAt(i);
                 foreach (var p in now)
@@ -252,11 +347,13 @@ namespace Kolvolt
                 }
                 foreach (var v in views)
                     if (v.Refresh(pads.DriverReady))
-                        tray.ShowBalloonTip(5000, v.Name + " şarjı azaldı", v.Percent + " kaldı. Kabloyu takmanın zamanı geldi.", Forms.ToolTipIcon.Warning);
+                        tray.ShowBalloonTip(5000, v.Name + Lang.T(" şarjı azaldı", " battery is low"),
+                            v.Percent + Lang.T(" kaldı. Kabloyu takmanın zamanı geldi.", " left. Time to plug in the cable."), Forms.ToolTipIcon.Warning);
 
+                view.Arrange();
                 empty.Visibility = views.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
                 driverNote.Visibility = pads.DriverReady || Environment.TickCount - started < 3000 ? Visibility.Collapsed : Visibility.Visible;
-                string tip = views.Count == 0 ? "Kolvolt: bağlı kol yok" : string.Join(", ", views.Select(v => v.Name + " " + v.Percent));
+                string tip = views.Count == 0 ? Lang.T("Kolvolt: bağlı kol yok", "Kolvolt: no controller connected") : string.Join(", ", views.Select(v => v.Name + " " + v.Percent));
                 if (tray.Text != tip) tray.Text = tip;
             };
             timer.Start();

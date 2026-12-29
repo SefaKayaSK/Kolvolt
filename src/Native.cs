@@ -62,6 +62,120 @@ namespace Kolvolt
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
         static extern int CM_Get_Device_Interface_ListW(ref Guid cls, string id, char[] buf, int len, int flags);
 
+        [StructLayout(LayoutKind.Sequential)]
+        struct PropertyKey { public Guid Set; public int Id; }
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        static extern int CM_Get_Device_Interface_PropertyW(string path, ref PropertyKey key, out int type, char[] buf, ref int bytes, int flags);
+
+        /// <summary>The device's own name, for example HID\VID_054C&amp;PID_09CC\7&amp;..., or null.</summary>
+        public static string InstanceId(string interfacePath)
+        {
+            var key = new PropertyKey { Set = new Guid("78C34FC8-104A-4ACA-9EA4-524D52996E57"), Id = 256 }; // DEVPKEY_Device_InstanceId
+            var buf = new char[512];
+            int type, bytes = buf.Length * 2;
+            if (CM_Get_Device_Interface_PropertyW(interfacePath, ref key, out type, buf, ref bytes, 0) != 0) return null;
+            return new string(buf, 0, bytes / 2).TrimEnd('\0');
+        }
+
+        [DllImport("user32.dll")]
+        static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")]
+        static extern uint GetWindowThreadProcessId(IntPtr window, out int process);
+        [DllImport("kernel32.dll")]
+        static extern IntPtr OpenProcess(uint access, bool inherit, int id);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        static extern bool QueryFullProcessImageName(IntPtr process, int flags, System.Text.StringBuilder path, ref int length);
+        [DllImport("kernel32.dll")]
+        static extern bool CloseHandle(IntPtr h);
+
+        /// <summary>Full path of a running program, or null when Windows does not tell.</summary>
+        public static string ProgramPath(int process)
+        {
+            IntPtr h = OpenProcess(0x1000, false, process); // may only ask for basic facts
+            if (h == IntPtr.Zero) return null;
+            try
+            {
+                var s = new System.Text.StringBuilder(1024);
+                int n = s.Capacity;
+                return QueryFullProcessImageName(h, 0, s, ref n) ? s.ToString() : null;
+            }
+            finally { CloseHandle(h); }
+        }
+
+        /// <summary>The program whose window is in front, or null.</summary>
+        public static string ForegroundProgram()
+        {
+            int process;
+            IntPtr w = GetForegroundWindow();
+            return w != IntPtr.Zero && GetWindowThreadProcessId(w, out process) != 0 ? ProgramPath(process) : null;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct Rect { public int Left, Top, Right, Bottom; }
+        [StructLayout(LayoutKind.Sequential)]
+        struct MonitorInfo { public int Size; public Rect Screen, Work; public uint Flags; }
+        [DllImport("user32.dll")]
+        static extern bool GetWindowRect(IntPtr window, out Rect r);
+        [DllImport("user32.dll")]
+        static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern bool GetMonitorInfoW(IntPtr monitor, ref MonitorInfo info);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern int GetClassNameW(IntPtr window, System.Text.StringBuilder name, int max);
+        [DllImport("user32.dll")]
+        static extern bool IsZoomed(IntPtr window);
+        [DllImport("user32.dll")]
+        static extern int GetWindowLongW(IntPtr window, int index);
+
+        /// <summary>True when the window in front covers a whole screen, as games and full screen videos do.</summary>
+        public static bool FullScreenInFront() { return IsFullScreen(GetForegroundWindow()); }
+
+        internal static bool IsFullScreen(IntPtr w)
+        {
+            const int style = -16, caption = 0xC00000;
+            Rect r;
+            var m = new MonitorInfo { Size = Marshal.SizeOf(typeof(MonitorInfo)) };
+            if (w == IntPtr.Zero || !GetWindowRect(w, out r) || !GetMonitorInfoW(MonitorFromWindow(w, 2), ref m)) return false;
+            if (r.Left > m.Screen.Left || r.Top > m.Screen.Top || r.Right < m.Screen.Right || r.Bottom < m.Screen.Bottom) return false;
+            var name = new System.Text.StringBuilder(64);
+            GetClassNameW(w, name, name.Capacity);
+            string c = name.ToString();
+            if (c == "Progman" || c == "WorkerW") return false;                             // the desktop itself
+            return !(IsZoomed(w) && (GetWindowLongW(w, style) & caption) == caption);         // an ordinary maximized window
+        }
+
+        [DllImport("bluetoothapis.dll", SetLastError = true)]
+        static extern IntPtr BluetoothFindFirstRadio(ref int size, out IntPtr radio);
+        [DllImport("bluetoothapis.dll", SetLastError = true)]
+        static extern bool BluetoothFindNextRadio(IntPtr find, out IntPtr radio);
+        [DllImport("bluetoothapis.dll")]
+        static extern bool BluetoothFindRadioClose(IntPtr find);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool DeviceIoControl(IntPtr h, uint code, ref long address, int inLen, IntPtr outBuf, int outLen, out int n, IntPtr ov);
+
+        /// <summary>Drops the Bluetooth connection, which makes a pad switch itself off. The address is 12 hex digits.</summary>
+        public static bool DisconnectBluetooth(string address)
+        {
+            const uint disconnect = 0x41000C; // IOCTL_BTH_DISCONNECT_DEVICE
+            long a;
+            if (address.Length != 12 || !long.TryParse(address, System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out a)) return false;
+            int size = 4;
+            IntPtr radio, find = BluetoothFindFirstRadio(ref size, out radio);
+            if (find == IntPtr.Zero) return false;
+            bool done = false;
+            try
+            {
+                do
+                {
+                    int n;
+                    if (!done) done = DeviceIoControl(radio, disconnect, ref a, 8, IntPtr.Zero, 0, out n, IntPtr.Zero);
+                    CloseHandle(radio);
+                } while (BluetoothFindNextRadio(find, out radio));
+            }
+            finally { BluetoothFindRadioClose(find); }
+            return done;
+        }
+
         /// <summary>Paths of every present device that exposes the given interface.</summary>
         public static List<string> InterfacePaths(Guid cls)
         {

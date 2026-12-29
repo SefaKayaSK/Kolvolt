@@ -28,6 +28,8 @@ namespace Kolvolt
         {
             if (args.Contains("canli")) return Live();
             Protocol();
+            Languages();
+            Yeni.Run((name, ok, detail) => Check(name, ok, detail));
             if (!args.Contains("protokol")) Driver();
             Console.WriteLine(failed == 0 ? "TUMU GECTI" : failed + " TEST KALDI");
             return failed;
@@ -53,15 +55,46 @@ namespace Kolvolt
             Check("sarj: kabloda %30 doluyor", Battery.Decode(0x13).Percent == 30 && Battery.Decode(0x13).Charging);
             Check("sarj: hata kodu", Battery.Decode(0x1F).Fault);
 
-            var x = XboxReport.From(new PadState { LX = 0, LY = 0, RX = 255, RY = 255, L2 = 10, R2 = 255, Dpad = 1, Buttons = Ds4Button.Cross | Ds4Button.Options | Ds4Button.L1 });
+            var plain = new Profile();
+            var x = XboxReport.From(new PadState { LX = 0, LY = 0, RX = 255, RY = 255, L2 = 10, R2 = 255, Dpad = 1, Buttons = Ds4Button.Cross | Ds4Button.Options | Ds4Button.L1 }, plain);
             Check("cubuk uclari", x.LX == -32768 && x.LY == 32767 && x.RX == 32767 && x.RY == -32767, x.LX + " " + x.LY + " " + x.RX + " " + x.RY);
             Check("tuslar", x.Buttons == (0x1000 | 0x10 | 0x100 | 1 | 8) && x.LT == 10 && x.RT == 255);
-            var c = XboxReport.From(new PadState { LX = 128, LY = 128, RX = 128, RY = 128, Dpad = 8 });
+            var c = XboxReport.From(new PadState { LX = 128, LY = 128, RX = 128, RY = 128, Dpad = 8 }, plain);
             Check("orta konum sifir", c.LX == 0 && c.LY == 0 && c.RX == 0 && c.RY == 0 && c.Buttons == 0);
+        }
+
+        static void Languages()
+        {
+            string dir = AppDomain.CurrentDomain.BaseDirectory, xaml = string.Concat(new[] { "MainWindow" }.Select(n => System.IO.File.ReadAllText(System.IO.Path.Combine(dir, @"..\src", n + ".xaml"))));
+            var used = System.Text.RegularExpressions.Regex.Matches(xaml, @"\{DynamicResource (T\.\w+)\}").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
+            var wrong = used.Except(Lang.Window.Keys).Concat(Lang.Window.Keys.Except(used)).Concat(Lang.Window.Where(t => t.Value.Length != 2 || t.Value.Any(string.IsNullOrWhiteSpace)).Select(t => t.Key)).ToArray();
+            Check("penceredeki her yazinin iki dili var", used.Length > 0 && wrong.Length == 0, used.Length + " yazi" + (wrong.Length == 0 ? "" : ", sorunlu: " + string.Join(",", wrong)));
+
+            string file = System.IO.Path.Combine(dir, "Kolvolt.ayar");
+            System.IO.File.WriteAllText(file, "aabbcc=#8000FF\r\n"); // written by 1.0
+            Check("eski ayar dosyasi okunuyor", Settings.GetLanguage() == null && Settings.GetColor("aabbcc", 0) == 0x8000FF);
+            var culture = Thread.CurrentThread.CurrentUICulture;
+            foreach (string name in new[] { "tr-TR", "en-US", "de-DE" })
+            {
+                Thread.CurrentThread.CurrentUICulture = new System.Globalization.CultureInfo(name);
+                Lang.Load();
+                Check("ilk acilis dili: " + name, Lang.English == (name != "tr-TR"));
+            }
+            Thread.CurrentThread.CurrentUICulture = culture;
+            Lang.Choose(true);
+            Check("Ingilizce secilince yazilar degisiyor", Lang.T("a", "b") == "b" && Lang.Percent(80) == "80%");
+            Settings.SetColor("ddeeff", 0x18E030);
+            string text = System.IO.File.ReadAllText(file);
+            Check("dil ve renkler birlikte saklaniyor", text.Contains("dil=en") && text.Contains("aabbcc=#8000FF") && text.Contains("ddeeff=#18E030"));
+            Lang.Choose(false);
+            Lang.Load();
+            Check("secilen dil Windows dilinden once geliyor", !Lang.English && Lang.Percent(80) == "%80");
+            System.IO.File.Delete(file);
         }
 
         static void Driver()
         {
+            Check("fare girdisi Windows'a ulasiyor", SystemMouse.Works());
             XState st;
             var before = Enumerable.Range(0, 4).Where(i => XInputGetState((uint)i, out st) == 0).ToArray();
             using (var bus = VigemClient.TryOpen())
